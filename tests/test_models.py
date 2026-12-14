@@ -1,27 +1,5 @@
-# Copyright 2016, 2023 John J. Rofrano. All Rights Reserved.
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-# https://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
-
 """
 Test cases for Product Model
-
-Test cases can be run with:
-    nosetests
-    coverage report -m
-
-While debugging just these tests it's convenient to use this:
-    nosetests --stop tests/test_models.py:TestProductModel
-
 """
 import os
 import logging
@@ -101,6 +79,123 @@ class TestProductModel(unittest.TestCase):
         self.assertEqual(new_product.available, product.available)
         self.assertEqual(new_product.category, product.category)
 
-    #
-    # ADD YOUR TEST CASES HERE
-    #
+    def test_read_a_product(self):
+        """It should Read a product"""
+        product = ProductFactory()
+        product.id = None
+        product.create()
+        found = Product.find(product.id)
+        self.assertIsNotNone(found)
+        self.assertEqual(found.id, product.id)
+        self.assertEqual(found.name, product.name)
+
+    def test_update_a_product(self):
+        """It should Update a product"""
+        product = ProductFactory()
+        product.id = None
+        product.create()
+        product.name = "Updated Product"
+        product.update()
+        found = Product.find(product.id)
+        self.assertEqual(found.name, "Updated Product")
+
+    def test_delete_a_product(self):
+        """It should Delete a product"""
+        product = ProductFactory()
+        product.id = None
+        product.create()
+        self.assertEqual(len(Product.all()), 1)
+        product.delete()
+        self.assertEqual(len(Product.all()), 0)
+
+    def test_list_all_products(self):
+        """It should List all products"""
+        for _ in range(5):
+            product = ProductFactory()
+            product.id = None
+            product.create()
+        self.assertEqual(len(Product.all()), 5)
+
+    def test_find_by_name(self):
+        """It should Find products by name"""
+        products = []
+        for _ in range(5):
+            product = ProductFactory()
+            product.id = None
+            product.create()
+            products.append(product)
+        found = list(Product.find_by_name(products[0].name))
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0].id, products[0].id)
+
+    def test_find_by_category(self):
+        """It should Find products by category"""
+        for _ in range(3):
+            product = ProductFactory(category=Category.FOOD)
+            product.id = None
+            product.create()
+        for _ in range(2):
+            product = ProductFactory(category=Category.TOOLS)
+            product.id = None
+            product.create()
+        self.assertEqual(len(list(Product.find_by_category(Category.FOOD))), 3)
+        self.assertEqual(len(list(Product.find_by_category(Category.TOOLS))), 2)
+
+    def test_find_by_availability(self):
+        """It should Find products by availability"""
+        for _ in range(3):
+            product = ProductFactory(available=True)
+            product.id = None
+            product.create()
+        for _ in range(2):
+            product = ProductFactory(available=False)
+            product.id = None
+            product.create()
+        self.assertEqual(len(list(Product.find_by_availability(True))), 3)
+        self.assertEqual(len(list(Product.find_by_availability(False))), 2)
+
+    def test_find_by_price(self):
+        """It should Find products by price"""
+        products = []
+        for _ in range(3):
+            product = ProductFactory(price=Decimal("10.50"))
+            product.id = None
+            product.create()
+            products.append(product)
+        found = list(Product.find_by_price("10.50"))
+        self.assertEqual(len(found), 3)
+
+    def test_update_no_id(self):
+        """It should not Update a Product with no id"""
+        product = ProductFactory()
+        product.id = None
+        self.assertRaises(Exception, product.update)
+
+    def test_deserialize_bad_available(self):
+        """It should not deserialize a bad available value"""
+        product = Product()
+        data = {
+            "name": "Hat",
+            "description": "A red fedora",
+            "price": "59.95",
+            "available": "yes",
+            "category": "CLOTHS",
+        }
+        self.assertRaises(Exception, product.deserialize, data)
+
+    def test_deserialize_bad_category(self):
+        """It should not deserialize a bad category"""
+        product = Product()
+        data = {
+            "name": "Hat",
+            "description": "A red fedora",
+            "price": "59.95",
+            "available": True,
+            "category": "INVALID",
+        }
+        self.assertRaises(Exception, product.deserialize, data)
+
+    def test_deserialize_no_data(self):
+        """It should not deserialize no data"""
+        product = Product()
+        self.assertRaises(Exception, product.deserialize, None)
